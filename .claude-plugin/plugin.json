@@ -1,7 +1,7 @@
 {
   "name": "explainer-video",
-  "version": "1.3.1",
-  "description": "Create animated, camera-zooming product explainer & launch videos with voiceover, music, and synced sound effects. Interactive end-to-end skill, plus the motion-graphics super-skill: a named platter of ~56 reusable motion moves across 8 families (text-motion, backgrounds-gradients, element-motion, glass-cards, product-motion, scene-transitions, ui-data-motion, aesthetic-presets) with a drop-in motion.css/motion.js library — plus smooth-render (non-choppy HTML→MP4), vo-sync (word-timestamp cue sync), and audio-stems (separate music/SFX/VO tracks).",
+  "version": "1.4.0",
+  "description": "Create animated, camera-zooming product explainer & launch videos with voiceover, music, and synced sound effects. Interactive end-to-end skill, plus the motion-graphics super-skill: a named platter of ~56 reusable motion moves across 8 families (text-motion, backgrounds-gradients, element-motion, glass-cards, product-motion, scene-transitions, ui-data-motion, aesthetic-presets) with a drop-in motion.css/motion.js library \u2014 plus smooth-render (non-choppy HTML\u2192MP4), vo-sync (word-timestamp cue sync), and audio-stems (separate music/SFX/VO tracks) \u2014 plus walkthrough-film (deterministic logical-clock product films: VO-timed scenes, per-scene frame-step render, pacing-warped mix, multi-theme/multi-version builds) and mark-driven-ground (a background built around a travelling mark: path rings, lit arcs, landing glows, colour flow), with spark-driven text moves (typewriter with settling tracking, dot as cursor, highlighter pill, ghost echoes) and liquid-glass variants.",
   "author": {
     "name": "JagZ"
   },
@@ -27,6 +27,13 @@
     "render",
     "sfx",
     "music",
-    "sync"
+    "sync",
+    "walkthrough",
+    "product-film",
+    "theming",
+    "typewriter",
+    "highlighter-pill",
+    "colour-flow",
+    "dashboard"
   ]
 }

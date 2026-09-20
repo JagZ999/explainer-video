@@ -45,6 +45,30 @@ setCrack(el, clamp((t - crackStart) / crackDur, 0, 1));   // from kinetic.js
 ```
 Keep `--ck` at 0 until the word has finished its cascade-in, so it reads "word appears → then cracks."
 
+## 4. Typewriter + cursor + pill
+A fourth staging, for when a *travelling element* (a logo, a dot, the spark from a reference reel)
+is already flying through the frame: instead of the words cascading in, the line **types**, and the
+travelling element is the **cursor** typing it.
+
+- **Type without reflow.** Build the line once in its final layout — a span per word, an
+  inline-block span per letter — and per frame set each letter's opacity plus a `translateX`
+  accumulator that starts at `+.18em` of tracking and closes to 0 over .25 s. Never animate
+  `letter-spacing`: that re-lays the line out every frame, so the words crawl and a long line can
+  re-wrap mid-type. Step ≈ 35 ms per letter, capped so the whole line takes at most 1.1 s.
+- **Ride the mark to the typing edge.** After it lands, lerp the mark from its resting point to the
+  right edge of the last-typed letter (arc it over the line with a sine so it never crosses the
+  words it just wrote, and shrink it to cursor size on the way out), then ease it back when the
+  line is done — well before the cut, so every exit still starts from the resting point.
+- **Land the payoff word in a highlighter pill.** The last word sits in a solid accent pill that
+  wipes in from its left edge (`clip-path:inset(0 var(--wipe) 0 0)`, 100 %→0 over .3 s) as that
+  word's first letter appears, with the letters flat white over it, and the run settles out of a
+  6° tilt over .35 s.
+
+Helpers and classes for all three live in the **text-motion** skill
+(`tmTypeBuild · tmType · tmTypeCursor`, `.tm-type / .tm-pay`), and the background half of the move
+— the rings the mark travelled along and the glow where it landed — is the **mark-driven-ground**
+skill. Recipes: "A″ · Spark-driven text" in `../motion-graphics/PLATTER.md`.
+
 ## Notes
 - Units are container-query units (`cqw`/`cqh`); put the scene inside a `container-type: size` stage, or swap to `vw`/`%`.
 - These are **logical-time friendly**: the cascade/push are CSS, the crack is variable-driven — so they render cleanly with the `smooth-render` skill (scale the transition/animation durations by 1/RATE at render time).

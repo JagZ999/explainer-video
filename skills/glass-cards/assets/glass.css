@@ -61,3 +61,85 @@
 .cardstage .lcard.up{background:linear-gradient(140deg, rgba(13,16,27,.985), rgba(8,10,17,.995));}  /* dark + opaque so nothing shows through */
 .lcard.up::before{opacity:1;}
 .lcard.up .pad{justify-content:flex-start;}
+
+/* ===================================================================
+   LIQUID GLASS VARIANTS (v3–v6 tokens) — added Sep 2026 from the
+   walkthrough-film build. Three finished glass materials as custom
+   properties, plus two card variants that consume them. Nothing above
+   this line reads these tokens, so the default .lcard is unchanged.
+   =================================================================== */
+:root{
+  /* --- 1. DARK VIOLET LIQUID GLASS (on a dark ground) ------------- */
+  /* Clear violet glass: a violet→pink tint over a faint white base, a
+     bright highlight STREAK across the top 42 %, a soft inner glow, a
+     pale violet edge, and a strong blur. The streak is what makes it
+     read as glass rather than as a tinted rectangle. */
+  --lg-base:rgba(255,255,255,.07);
+  --lg-tint:linear-gradient(135deg, rgba(139,92,246,.34) 0%, rgba(124,58,237,.22) 55%, rgba(236,72,153,.16) 100%);
+  --lg-streak:linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 16%, rgba(255,255,255,0) 42%);
+  --lg-bg:var(--lg-streak), var(--lg-tint), var(--lg-base);
+  --lg-border:rgba(196,181,253,.30);
+  --lg-hi:inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 44px rgba(167,139,250,.14);
+  --lg-shadow:0 22px 54px rgba(0,0,0,.42);
+  --lg-blur:blur(40px) saturate(180%);
+  --lg-ink:#f6f4ff; --lg-ink-dim:#b3adcf; --lg-ink-faint:#7c7794;
+  --lg-line:rgba(255,255,255,.12); --lg-line2:rgba(255,255,255,.2);
+  --lg-fill:#8b5cf6;
+
+  /* --- 2. LIGHT GLASS (on a pale ground) -------------------------- */
+  --lgl-bg:linear-gradient(135deg, rgba(139,92,246,.16), rgba(245,184,232,.22)), rgba(255,255,255,.55);
+  --lgl-border:rgba(124,58,237,.18);
+  --lgl-hi:inset 0 1px 0 rgba(255,255,255,.8);
+  --lgl-shadow:0 18px 44px rgba(76,29,149,.12);
+  --lgl-blur:blur(30px) saturate(160%);
+  --lgl-ink:#1c1633; --lgl-ink-dim:#4c4668; --lgl-ink-faint:#7c7794;
+  --lgl-line:rgba(28,22,51,.12); --lgl-line2:rgba(28,22,51,.2);
+  --lgl-fill:#7c3aed;
+
+  /* --- 3. WHITE GLASS FLOATING ON A DARK GROUND ------------------- */
+  /* Near-opaque white with a violet hairline and a deep shadow, so the
+     card reads as a lit surface ABOVE the ground rather than a window
+     into it. Its ink is DARK — see the card-scoped block below. */
+  --lgw-bg:linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.84));
+  --lgw-border:rgba(255,255,255,.9);
+  --lgw-hi:inset 0 1px 0 #fff, 0 0 0 1px rgba(124,58,237,.18);
+  --lgw-shadow:0 30px 70px rgba(20,8,60,.35);
+  --lgw-blur:blur(30px) saturate(160%);
+  --lgw-ink:#1c1633; --lgw-ink-dim:#4c4668; --lgw-ink-faint:#7c7794;
+  --lgw-line:rgba(28,22,51,.12); --lgw-line2:rgba(28,22,51,.2);
+  --lgw-fill:#7c3aed;
+}
+
+/* --- .lcard.violet — dark violet liquid glass -------------------- */
+.lcard.violet:not(.up){background:var(--lg-bg);}
+.lcard.violet{border:1px solid var(--lg-border);
+  box-shadow:var(--lg-shadow), var(--lg-hi);
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);
+  --ink:var(--lg-ink); --ink-dim:var(--lg-ink-dim); --ink-faint:var(--lg-ink-faint);
+  --line:var(--lg-line); --line2:var(--lg-line2); --fill:var(--lg-fill);}
+.lcard.violet::after{background:linear-gradient(118deg,transparent 26%,rgba(255,255,255,.12) 46%,transparent 58%);}
+
+/* --- .lcard.white — WHITE glass floating on a dark ground --------
+   CARD-SCOPED INK: --ink is re-declared ON THE CARD, so the frame's ink
+   can stay light (pale headings on the dark ground) while everything
+   inside this surface stays dark. The declaration must sit on the card
+   element itself — put it on a wrapper and any ink token the ground
+   writes on :root will shadow it for the card's whole subtree. */
+.lcard.white:not(.up){background:var(--lgw-bg);}
+.lcard.white{border:1px solid var(--lgw-border);
+  box-shadow:var(--lgw-shadow), var(--lgw-hi);
+  -webkit-backdrop-filter:var(--lgw-blur);backdrop-filter:var(--lgw-blur);
+  --ink:var(--lgw-ink); --ink-dim:var(--lgw-ink-dim); --ink-faint:var(--lgw-ink-faint);
+  --line:var(--lgw-line); --line2:var(--lgw-line2); --fill:var(--lgw-fill);}
+.lcard.white::before{opacity:0;}                 /* no neon edge: the hairline is in --lgw-hi */
+.lcard.white::after{background:linear-gradient(118deg,transparent 30%,rgba(255,255,255,.5) 46%,transparent 56%);}
+
+/* the variants' own text colour (plain .lcard is untouched and keeps inheriting) */
+.lcard.violet .pad,.lcard.white .pad{color:var(--ink);}
+.lcard.violet .pad small,.lcard.white .pad small,
+.lcard.violet .pad .dim,.lcard.white .pad .dim{color:var(--ink-dim);}
+
+/* Render note: the three --*-blur tokens are the ONLY blur in this file.
+   Headless Chromium/Edge software-rasterizes backdrop-filter — drop it
+   at capture time (set the token to `none`); over a soft gradient ground
+   the tint + streak + edge carry the look on their own. */

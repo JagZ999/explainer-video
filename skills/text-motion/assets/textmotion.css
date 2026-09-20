@@ -308,3 +308,43 @@ html.tm-paused .tm-rings i{animation-play-state:paused;} /* pause when idle to s
 @keyframes tm-gshimmer{0%{background-position:0% 0;}100%{background-position:220% 0;}}
 @keyframes tm-glowpulse{0%,100%{text-shadow:0 0 .3em color-mix(in srgb,var(--tm-accent) 20%,transparent);}50%{text-shadow:0 0 .9em color-mix(in srgb,var(--tm-accent) 80%,transparent);}}
 .tm-pulse{animation:tm-glowpulse calc(2.6s*var(--R)) ease-in-out infinite;}
+
+/* ===================================================================
+   A″ · SPARK-DRIVEN TEXT — added Sep 2026 from the walkthrough-film
+   build. A typewriter whose CURSOR is the element travelling through
+   the frame, a highlighter pill on the payoff word, and ghost echoes.
+   Layout only: every value is written per frame by textmotion.js as a
+   function of logical time, so nothing here animates on its own.
+   Pairs with the mark-driven-ground skill (same mark, same clock).
+   =================================================================== */
+
+/* A17 · Typewriter with settling tracking — the line is built in its
+   FINAL layout and letters are only moved with transforms, so the row
+   never reflows, never re-wraps, and the measured box never changes. */
+.tm-type{--tm-pill:var(--tm-accent2);}
+.tm-type .tm-tw{display:inline-block;margin-right:.22em;opacity:1;}   /* a word: the flex/inline item */
+.tm-type .tm-tw.tm-last{margin-right:0;}
+.tm-type .tm-tl{display:inline-block;white-space:pre;opacity:0;}      /* a letter: only transform+opacity */
+.tm-type i{font-style:normal;}                                        /* letters/pill/echoes are <i>: never italic */
+
+/* A18 · Highlighter pill on the payoff word — the run sits in a solid
+   accent pill that WIPES in from its left edge; the letters type over
+   it in white. No gradient text in this move: flat white wins on colour. */
+.tm-type .tm-pay{position:relative;display:inline-block;margin:0 .22em;transform-origin:50% 50%;}
+.tm-type .tm-pay.tm-last{margin-right:0;}
+.tm-type .tm-pay .tm-tw:last-of-type{margin-right:0;}
+.tm-type .tm-pay .tm-pw{position:absolute;z-index:0;left:-.22em;right:-.22em;top:50%;height:1.12em;margin-top:-.56em;
+  border-radius:.36em;background:var(--tm-pill,var(--tm-accent2));
+  -webkit-clip-path:inset(0 var(--wipe,100%) 0 0);clip-path:inset(0 var(--wipe,100%) 0 0);}
+.tm-type .tm-pay .tm-tw{position:relative;z-index:1;color:#fff;-webkit-text-fill-color:#fff;background:none;}
+
+/* A19 · Ghost echoes — faint stacked copies above and below the landed
+   word that slide outward and fade. Purely decorative: they are
+   position:absolute so they never affect the line's layout. */
+.tm-echo{position:relative;}
+.tm-echo .tm-gz{position:absolute;left:0;right:0;top:0;font-style:normal;white-space:pre;
+  text-align:inherit;color:inherit;opacity:0;pointer-events:none;z-index:-1;}
+
+/* A20 · Tilt-settle — a run lands a few degrees off and straightens.
+   (Written per frame by tmType; this is the transform-origin only.) */
+.tm-tilt{display:inline-block;transform-origin:50% 50%;}

@@ -139,6 +139,36 @@ Whole-LINE behaviors — the line moves as one object, not word-by-word.
 | — | **Living text** | shimmer / breathe / word wave-bob / glow pulse / perpetual ticker keep text alive after entrances | `.tm-shimmer` `.tm-pulse` + JS bob |
 | — | **Camera Waypoints** | multi-target zoom choreography (terminal → dashboard → receipt) | waypoint array + easeIO lerp in camFor |
 
+## A″ · Spark-driven text (from the walkthrough-film build, Sep 2026)
+Text that belongs to the element travelling through the frame. The reference is a spark-driven
+web-animation reel: the spark runs along rings, arcs light behind it, glows bloom where it lands,
+and the text is *typed by the spark*. These six moves are that text half; the ground half (rings,
+lit arc, landing glow, colour track) is the **mark-driven-ground** skill, which is driven by the
+same mark on the same clock. Classes `.tm-*` in `assets/textmotion.css`, helpers in
+`assets/textmotion.js` (`tmTypeBuild · tmType · tmTypeSettle · tmTypeCursor · tmEchoInto · tmEcho`).
+
+| # | Name | Looks like | Render-safe recipe | Asset |
+|---|---|---|---|---|
+| A17 | **Typewriter with settling tracking** | the line types out, each new letter arriving slightly wide and closing up behind the edge | build the line ONCE in its final layout as `.tm-tw` words of `.tm-tl` letters; per frame set opacity and a **translateX accumulator** (`+.18em` easing to 0 over .25 s) — transforms only, so the row never reflows or re-wraps; step `min(.035, 1.1/N)` caps any line at 1.1 s | `tmTypeBuild` + `tmType` |
+| A18 | **Mark/dot as cursor** | the travelling element rides at the end of the typed line, then eases back to its resting point | `tmTypeCursor(el,t)` returns the typing edge (letter right-edges measured once, interpolated *between* boxes so the ride is smooth) — lerp your mark from its landing point to that edge on an ease-out, arc it over the line with a sine, shrink it to cursor size, then return on an ease-in-out | `tmTypeCursor` |
+| A19 | **Highlighter pill on the payoff word** | the last word lands inside a solid product-colour pill, white letters, the pill wiping in from its left edge | wrap the run in `.tm-pay` with an `.tm-pw` pill behind it; animate `clip-path:inset(0 var(--wipe) 0 0)` 100 %→0 over .3 s from the run's FIRST letter; letters go flat white — no gradient text on a colour pill | `.tm-pay` / `--wipe` |
+| A20 | **Ghost echoes** | two faint copies above and two below the landed word, sliding outward and fading | `.tm-gz` absolutely-positioned copies at ∓1.05em and ∓2.1em, opacity .10 inner / .06 outer → 0 while translating 40 px further out over .6 s; absolute, so they never touch the line's layout | `tmEchoInto` + `tmEcho` |
+| A21 | **Tilt-settle landing** | the payoff run arrives a few degrees off and straightens as it completes | `rotate(6deg × (1 − easeOut(p)))` over .35 s on the run's wrapper, started on the SAME instant as the pill wipe — the pill draws in tilted and squares up as the word finishes | `tmType` (`o.deg`) |
+| A22 | **VO-anchored per-word typing** | the line types left to right but each word still starts exactly on the spoken word | give each word its VO time (`[{w:'every',at:1.42},…]`); letters run at the typing step *inside* the word, so the tempo reads as a typewriter while the line never leaves the voice | `tmTypeBuild(el, words)` |
+
+```js
+tmTypeBuild(line, [{w:'Block',at:0},{w:'it,',at:.31},{w:'in',at:.52},
+                   {w:'real',at:.64},{w:'time.',at:.88}], {pay:[4,4], echo:true});
+// per frame, from your logical clock:
+tmType(line, t);
+const c = tmTypeCursor(line, t, {space: stage});   // ride your mark to {x,y}, then ease it home
+```
+**Why it holds together:** the pill, the tilt and the echoes all key off the *payoff run's own
+letters* (first letter → wipe + tilt, last letter → echoes), so retiming or rewording the line
+re-times the whole move for free. And because the cursor is read from the same measured letter
+boxes the ground's landing point came from, the mark, the text and the background stay in register
+with no shared state.
+
 ## Production rules (paid for in re-renders — do not relearn)
 1. **Width-lock scramble slots.** Cipher glyphs vary in width → the whole sentence reflows every cycle and "the words move." Lock the slot to the EXACT resolved-word width, measured via a hidden clone appended to the heading (live-element measures can return 0 pre-layout; retry per-frame until >0; avoid unit-guess fallbacks — an oversized fallback = visible extra gaps around the word).
 2. **Motion-blur smear ≤ .15em.** Bigger text-shadow offsets read as DUPLICATE words at hero sizes, not blur.
@@ -146,3 +176,12 @@ Whole-LINE behaviors — the line moves as one object, not word-by-word.
 4. **Neutral logo shadows.** Colored drop-shadows (purple/mint) around white lockups read as color bleed/fringing. Use dark neutral shadows on brand marks.
 5. **Transform states must carry positioning.** If an element is centered by `translateX(-50%)`, every animation state (including JS-set transforms like breathing) must include it, or the element jumps half-off-screen.
 6. **Cue words to the SFX events, not vice versa.** Read the sfx event JSON (tick times) and reveal each word exactly on its tick; a linear reveal window drifts ~0.3s off the sounds.
+7. **Never type with `letter-spacing`.** Animating tracking on the line re-lays it out every
+   frame: the words crawl and a long line can re-wrap mid-type. Carry the settling tracking on
+   per-letter `translateX` instead (A17) — the boxes never move, only the paint.
+8. **Measure letter boxes once, after `document.fonts.ready`.** A live measure before layout
+   returns 0 and a zero right-edge parks the cursor at the line's start; cache the rects on the
+   element and retry next frame if they come back empty.
+9. **A zero-length dash with a round linecap paints a dot.** Writing a travelling stroke window as
+   `"0 tail win 2L"` leaves a cap-sized dot at the path's origin. Use one dash plus a negative
+   `stroke-dashoffset` instead (see `mark-driven-ground`).

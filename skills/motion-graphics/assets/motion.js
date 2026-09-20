@@ -153,7 +153,140 @@ function tmStars(host, n){ host.innerHTML='';
 /* G8 · Timeline Scrubber — slide the playhead across a [t0..t1] window to fraction 0..1 */
 function tmScrub(headEl, t0, t1, t){ if(!headEl) return; headEl.style.left=(_cl((t-t0)/(t1-t0),0,1)*100)+'%'; }
 
+/* ===================================================================
+   A″ · SPARK-DRIVEN TEXT (Sep 2026, from the walkthrough-film build)
+   A typewriter whose cursor is the mark travelling through the frame,
+   a highlighter pill on the payoff word, and ghost echoes. Every
+   updater is a pure function of logical time `t` — call per frame.
+   Classes live in textmotion.css (.tm-type / .tm-tw / .tm-tl /
+   .tm-pay / .tm-pw / .tm-echo / .tm-gz).
+   =================================================================== */
+const _esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const _gz  = t => [-2,-1,1,2].map(g=>`<i class="tm-gz" data-g="${g}">${_esc(t)}</i>`).join('');
+
+/* A17/A18 · build a typewriter line ONCE, in its final layout.
+   words: ['One','line.'] or [{w:'One',at:0.4},…] (at = VO time, line-local)
+   o.pay:[i0,i1] the payoff run that gets the pill · o.echo: add ghost echoes
+   o.step: seconds per letter (default min(.035, 1.1/chars) — the whole line
+   is capped at 1.1s however long it is). */
+function tmTypeBuild(el, words, o){
+  o = o || {};
+  const W = words.map(w => typeof w==='string' ? {w} : w);
+  const n = W.length, pay = o.pay || null;
+  const chars = W.reduce((a,w)=>a+w.w.length,0);
+  const step = o.step || Math.min(0.035, 1.1/Math.max(1,chars));
+  let at = 0, html = '';
+  for(let i=0;i<n;i++){
+    const last = i===n-1;
+    if(pay && i===pay[0]) html += `<span class="tm-pay${pay[1]===n-1?' tm-last':''}"><i class="tm-pw"></i>`;
+    const t0 = W[i].at!==undefined ? +W[i].at : at;
+    html += `<span class="tm-tw${last?' tm-last':''}" data-i="${i}" data-at="${t0}">`
+          + [...W[i].w].map((c,j)=>`<i class="tm-tl" data-t="${(t0+j*step).toFixed(4)}">${_esc(c)}</i>`).join('')
+          + '</span>';
+    at = t0 + W[i].w.length*step;
+    if(pay && i===pay[1]) html += (o.echo ? _gz(W.slice(pay[0],pay[1]+1).map(w=>w.w).join(' ')) : '') + '</span>';
+  }
+  el.classList.add('tm-type'); if(o.echo) el.classList.add('tm-echo');
+  el.innerHTML = html; el.dataset.tmStep = step.toFixed(5);
+  el.dataset.tmPay = pay ? pay.join(',') : ''; delete el.__tmc;
+  return el;
+}
+
+/* A17 · one frame of the typed line. Letter i of a word appears at its
+   word's `at` + i*step and eases from +.18em of tracking to none over
+   .25s. The tracking is carried on TRANSFORMS (an accumulator, letter by
+   letter), so the line never reflows and never re-wraps while typing. */
+function tmType(el, t, o){
+  o = o || {}; const t0 = o.t0 || 0, lt = t - t0;
+  const step = +el.dataset.tmStep || 0.035;
+  const trk = o.track!==undefined ? o.track : 0.18, set = o.settle || 0.25;
+  let acc = 0, pStart = 1e9, pEnd = 0;
+  const pay = (el.dataset.tmPay||'').split(',').map(Number);
+  el.querySelectorAll('.tm-tw').forEach(sp=>{
+    const at = +sp.dataset.at, i = +sp.dataset.i, a0 = acc, L = sp.children;
+    sp.style.transform = `translateX(${a0.toFixed(4)}em)`;
+    for(let j=0;j<L.length;j++){
+      const ta = at + j*step;
+      L[j].style.opacity = _cl((lt-ta)/0.09,0,1).toFixed(3);
+      L[j].style.transform = `translateX(${(acc-a0).toFixed(4)}em)`;
+      acc += trk * (1 - (1-Math.pow(1-_cl((lt-ta)/set,0,1),3)));
+      if(el.dataset.tmPay && i===pay[0] && j===0) pStart = ta;
+      if(el.dataset.tmPay && i===pay[1]) pEnd = ta;
+    }
+  });
+  /* A18 pill wipe (from the payoff's FIRST letter) + A20 tilt-settle
+     (from its LAST letter) + A19 echoes once the run has landed */
+  const w = el.querySelector('.tm-pay'); if(!w) return el;
+  const e = p => 1-Math.pow(1-_cl(p,0,1),3);
+  const pw = w.querySelector('.tm-pw');
+  if(pw) pw.style.setProperty('--wipe', (100*(1-e((lt-pStart)/(o.wipe||0.3)))).toFixed(2)+'%');
+  w.style.transform = `rotate(${((o.deg||6)*(1-e((lt-pEnd)/(o.tilt||0.35)))).toFixed(3)}deg)`;
+  if(el.classList.contains('tm-echo')) tmEcho(w, (lt-pEnd)/0.6);
+  return el;
+}
+
+/* the settled end-state (a line that has finished and is now just sitting there) */
+function tmTypeSettle(el){
+  el.querySelectorAll('.tm-tw').forEach(sp=>{ sp.style.transform='';
+    [...sp.children].forEach(L=>{ L.style.opacity=1; L.style.transform=''; }); });
+  const w = el.querySelector('.tm-pay'); if(!w) return el;
+  w.style.transform=''; const pw=w.querySelector('.tm-pw'); if(pw) pw.style.setProperty('--wipe','0%');
+  w.querySelectorAll('.tm-gz').forEach(g=>{ g.style.opacity=0; });
+  return el;
+}
+
+/* A″ · MARK AS CURSOR — where the typing edge is right now, so your
+   travelling element can sit at it. Returns {x,y} in px relative to
+   `o.space` (default el.offsetParent). Letter boxes are measured ONCE
+   in the final layout and cached, so this is free per frame.
+   Inside the payoff run the "end of the text" is the PILL's own wiping
+   edge, so the mark never sits on top of the pill. */
+function tmTypeCursor(el, t, o){
+  o = o || {}; const t0 = o.t0 || 0, lt = t - t0, gap = o.gap!==undefined ? o.gap : 24;
+  const space = o.space || el.offsetParent || document.body;
+  let M = el.__tmc;
+  if(!M){
+    const sr = space.getBoundingClientRect();
+    const ls = [...el.querySelectorAll('.tm-tl')].map(L=>{ const r=L.getBoundingClientRect();
+      return {right:r.right-sr.left, at:+L.dataset.t}; });
+    if(!ls.length || !ls[ls.length-1].right) return null;          // not laid out yet — retry next frame
+    const er = el.getBoundingClientRect(), w = el.querySelector('.tm-pay');
+    const pw = w ? w.querySelector('.tm-pw') : null, pr = pw ? pw.getBoundingClientRect() : null;
+    M = el.__tmc = {ls, left:er.left-sr.left, cy:er.top-sr.top+er.height/2,
+      pillL: pr?pr.left-sr.left:0, pillR: pr?pr.right-sr.left:0,
+      payAt: w ? +w.querySelector('.tm-tw').dataset.at : null};
+  }
+  const step = +el.dataset.tmStep || 0.035, N = M.ls.length;
+  /* the edge walks CONTINUOUSLY between letter boxes, so the ride is smooth
+     instead of snapping one letter-width at a time */
+  let k = 0; while(k < N && lt >= M.ls[k].at) k++;
+  const r0 = k<=0 ? M.left : M.ls[k-1].right, r1 = M.ls[Math.min(N-1,k)].right;
+  const prevAt = k<=0 ? M.ls[0].at - step : M.ls[k-1].at;
+  const fr = _cl((lt - prevAt)/step, 0, 1);
+  let right = k>=N ? M.ls[N-1].right : r0 + (r1-r0)*fr;
+  if(M.payAt!==null && M.pillR && lt >= M.payAt){
+    const e = 1-Math.pow(1-_cl((lt-M.payAt)/(o.wipe||0.3),0,1),3);
+    right = Math.max(right, M.pillL + (M.pillR-M.pillL)*e);
+  }
+  return {x: right + gap, y: M.cy};
+}
+
+/* A19 · GHOST ECHOES — 2 faint copies above and 2 below that slide
+   outward and fade over the .6s after the word lands. `span` (px)
+   overrides the 1.05em spacing for a wrapped label. */
+function tmEchoInto(el, text){ el.classList.add('tm-echo');
+  el.insertAdjacentHTML('beforeend', _gz(text ?? el.textContent)); return el; }
+function tmEcho(el, p, span){ if(!el) return;
+  const e = 1-Math.pow(1-_cl(p,0,1),3);
+  el.querySelectorAll('.tm-gz').forEach(g=>{
+    const d = +g.dataset.g, s = d<0?-1:1, n = Math.abs(d);
+    const base = span!=null ? (d*span).toFixed(1)+'px' : (d*1.05).toFixed(2)+'em';
+    g.style.opacity = (p<=0 ? 0 : (n===1?0.10:0.06)*(1-e)).toFixed(3);
+    g.style.transform = `translateY(calc(${base} + ${(s*40*e).toFixed(1)}px))`;
+  }); }
+
 if (typeof module!=='undefined') module.exports = {
   tmSplit,tmReveal,tmScramble,tmSweep,tmTicker,tmGrad,tmDrift,tmRings,tmCursor,tmPunch,
   tmBlurIn,tmMesh,tmTravel,tmBokeh,tmBokehDrift,tmOrb,tmConverge,tmMeta,tmFloat,tmOrbit,
-  tmCount,tmDrawInit,tmDraw,tmStars,tmScrub };
+  tmCount,tmDrawInit,tmDraw,tmStars,tmScrub,
+  tmTypeBuild,tmType,tmTypeSettle,tmTypeCursor,tmEchoInto,tmEcho };

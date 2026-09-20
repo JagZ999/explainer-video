@@ -40,6 +40,8 @@ Reference reels never repeat one text move. Assign each scene its own:
 | **Gradient-fill hero** | big single-word hero | `<span class="tm-grad">Online</span>` |
 | **Ticker-roll** | a slot cycling synonyms | `.tm-ticker>.tm-roll>i…`, `tmTicker(roll,t0,t)` |
 | **Punch** | quick emphasis pop | `<span class="tm-punch">`, `tmPunch(el,at,t)` |
+| **Typewriter + cursor** | a mark/dot is already travelling the frame | `tmTypeBuild(el,words,{pay})` then `tmType(el,t)` + `tmTypeCursor(el,t)` |
+| **Highlighter pill** | the payoff word of a typed line | wrap it as the `pay` run — it lands in an accent pill that wipes in, white letters, 6° tilt settle |
 
 ### Keyword glow-highlight sweep (ref: "Truly **highlight** what matters", "**promotion?**")
 The strongest, most-copied move: a light bar sweeps behind the key word, which then stays lit.
@@ -112,6 +114,20 @@ tmCursor(cur, [[0.3,50,46],[1.0,36,44,true]], t);   // path: [t, x%, y%, click?]
 - Use `.tm-sc` on every scene layer for the fade **plus a visibility flip after it** — this lets
   scene backgrounds be transparent (so the gradient shows) without the previous scene ever
   bleeding through. Toggle `.on` on the active scene each frame.
+
+## Spark-driven text (typewriter · cursor · pill · echoes)
+When something is already travelling through the frame — a logo, a dot, the spark from a reference
+reel — the text can belong to it: the line **types**, the travelling element is the **cursor**, the
+payoff word lands in a highlighter **pill**, and **ghost echoes** ripple off it.
+```js
+tmTypeBuild(line, [{w:'Block',at:0},{w:'it,',at:.31},{w:'in',at:.52},
+                   {w:'real',at:.64},{w:'time.',at:.88}], {pay:[4,4], echo:true});
+tmType(line, t);                                   // per frame
+const c = tmTypeCursor(line, t, {space: stage});   // {x,y} of the typing edge — ride your mark there
+```
+The whole family (A17–A22) is written up in [PLATTER.md](PLATTER.md) under
+**"A″ · Spark-driven text"**. The background half of the move — the rings the mark flew along, the
+lit arc behind it, the glow where it landed — is the **mark-driven-ground** skill.
 
 ## Part of the motion-graphics super-skill
 This skill is family **A (text)** of the **motion-graphics** umbrella. The full named menu of ~40
